@@ -419,8 +419,10 @@ namespace FindYourTabub {
 
             for (int i = startTile; i <= endTile; i++) {
                 var floor = editor.floors[i];
+                var prevHoldEvents = i > 0 ? editor.GetFloorEvents(i - 1, LevelEventType.Hold) : null;
+                bool isHoldRelease = prevHoldEvents != null && prevHoldEvents.Count > 0;
 
-                if (!floor.midSpin) {
+                if (!floor.midSpin && !isHoldRelease) {
                     if (!hasFirstHit) {
                         hasFirstHit = true;
                         baseSpeed = floor.speed > 0f ? floor.speed : 1.0;
@@ -443,7 +445,19 @@ namespace FindYourTabub {
                         }
                     }
 
-                    double stepAngle = relAngle + (pauseBeats * 180.0);
+                    double freeRoamBeats = 0.0;
+                    var freeRoamEvents = editor.GetFloorEvents(i, LevelEventType.FreeRoam);
+                    bool hasFreeRoam = freeRoamEvents != null && freeRoamEvents.Count > 0;
+                    if (hasFreeRoam) {
+                        foreach (var freeRoamEvent in freeRoamEvents) {
+                            var data = freeRoamEvent.GetData();
+                            if (data != null && data.TryGetValue("duration", out object durObj) && durObj != null) {
+                                freeRoamBeats += Convert.ToDouble(durObj);
+                            }
+                        }
+                    }
+
+                    double stepAngle = (hasFreeRoam ? (freeRoamBeats * 180.0) : relAngle) + (pauseBeats * 180.0);
                     double currentSpeed = floor.speed > 0f ? floor.speed : 1.0;
 
                     if (Math.Abs(currentSpeed - baseSpeed) > 0.0001) {
