@@ -11,6 +11,7 @@ namespace FindYourTabub {
         public string LineBreakInterval = "4";
         public string BlankLineInterval = "4";
         public bool ApplySpeed = true;
+        public bool ColorByHand = true;
 
         public override void Save(UnityModManager.ModEntry modEntry) {
             Save(this, modEntry);
