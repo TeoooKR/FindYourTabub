@@ -1,0 +1,19 @@
+using UnityModManagerNet;
+
+namespace FindYourTabub {
+    public class Settings : UnityModManager.ModSettings {
+        public string Language = "ko";
+
+        public string StartTile = "";
+        public string EndTile = "";
+        public string BaseAngle = "90";
+        public string SpacingInterval = "4";
+        public string LineBreakInterval = "4";
+        public string BlankLineInterval = "4";
+        public bool ApplySpeed = true;
+
+        public override void Save(UnityModManager.ModEntry modEntry) {
+            Save(this, modEntry);
+        }
+    }
+}

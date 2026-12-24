@@ -1,0 +1,10 @@
+{
+  "Id": "FindYourTabub",
+  "DisplayName": "FindYourTabub",
+  "Author": "테오",
+  "Version": "1.0.0",
+  "AssemblyName": "FindYourTabub.dll",
+  "EntryMethod": "FindYourTabub.Main.Setup",
+  "HomePage": "https://github.com/TeoooKR/FindYourTabub",
+  "Repository": "https://raw.githubusercontent.com/TeoooKR/FindYourTabub/master/repository.json"
+}

@@ -1,0 +1,35 @@
+{
+    "pathdata_not_supported": {
+        "ko": "이 레벨은 pathData 형식이므로 아래 기능이 비활성화됩니다."
+    },
+    "tile_range": {
+        "ko": "적용할 타일 범위 (타일 선택 시 자동 입력): "
+    },
+    "base_angle": {
+        "ko": "기준 각도: "
+    },
+    "spacing_interval": {
+        "ko": "띄어쓰기 간격: "
+    },
+    "line_break_interval": {
+        "ko": "줄바꿈 간격: "
+    },
+    "blank_line_interval": {
+        "ko": "줄 띄어쓰기 간격: "
+    },
+    "apply_speed": {
+        "ko": "변속 반영"
+    },
+    "execute": {
+        "ko": "실행"
+    },
+    "copy": {
+        "ko": "복사"
+    },
+    "copied": {
+        "ko": "복사됨!"
+    },
+    "result_too_large": {
+        "ko": "결과가 너무 길어서 출력할 수 없습니다. 기준 각도를 늘려주세요."
+    }
+}
