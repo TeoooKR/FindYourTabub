@@ -20,9 +20,13 @@ namespace FindYourTabub {
         private const string SpacingIntervalControlName = "FindYourTabub_SpacingInterval";
         private const string LineBreakIntervalControlName = "FindYourTabub_LineBreakInterval";
         private const string BlankLineIntervalControlName = "FindYourTabub_BlankLineInterval";
-        private const string OddHandColor = "#FFBDBD";
-        private const string EvenHandColor = "#BDDCFF";
         private const int MaxGridCells = 500000;
+
+        private static readonly string[] AlignmentSymbols = {
+            "↖", "↑", "↗",
+            "←", "●", "→",
+            "↙", "↓", "↘"
+        };
 
         private static Harmony _harmony;
         private static string _language = "ko";
@@ -30,30 +34,28 @@ namespace FindYourTabub {
 
         private static string _lastFocusedControl = "";
         private static string _resultStr = "";
-        private static string _coloredResultStr = "";
         private static string _errorStr = "";
         private static string _analyzedRangeStr = "";
-        private static bool _copiedFeedback;
+        private static bool _isListeningShortcutKey;
 
         private static bool _hasResultMeta;
         private static bool _showSpeedInSummary;
         private static bool _isAllInSingleGrid;
+        private static int _hitCount;
         private static string _gridBpmStr = "";
         private static string _gridKpsStr = "";
         private static int _maxOddCount;
         private static int _maxEvenCount;
 
-        private static GUIStyle _resultTextAreaStyle;
-        private static GUIStyle _resultTransparentTextAreaStyle;
-        private static GUIStyle _resultColorOverlayStyle;
         private static GameObject _overlayObject;
 
         public static string ResultStr => _resultStr;
-        public static string ColoredResultStr => _coloredResultStr;
         public static string ErrorStr => _errorStr;
         public static string AnalyzedRangeStr => _analyzedRangeStr;
         public static bool HasResultMeta => _hasResultMeta;
         public static bool IsAllInSingleGrid => _isAllInSingleGrid;
+        public static int HitCount => _hitCount;
+        public static bool IsListeningShortcutKey => _isListeningShortcutKey;
 
         public static void Setup(UnityModManager.ModEntry modEntry) {
             Logger = modEntry.Logger;
@@ -73,6 +75,7 @@ namespace FindYourTabub {
             if (value) {
                 _harmony = new Harmony(modEntry.Info.Id);
                 _harmony.PatchAll(Assembly.GetExecutingAssembly());
+                Patch.ApplyOptionalScrollPatch(_harmony);
                 if (_overlayObject == null) {
                     _overlayObject = new GameObject("FindYourTabub_Overlay");
                     _overlayObject.AddComponent<OverlayUI>();
@@ -174,6 +177,10 @@ namespace FindYourTabub {
             ValidateSpacingInterval();
             ValidateLineBreakInterval();
             ValidateBlankLineInterval();
+            Settings.OverlayAlignment = Mathf.Clamp(Settings.OverlayAlignment, 0, 8);
+            if (Settings.ShortcutKey == KeyCode.None) {
+                Settings.ShortcutKey = KeyCode.T;
+            }
         }
 
         private static void ValidateControlByName(string controlName) {
@@ -195,6 +202,15 @@ namespace FindYourTabub {
                 || controlName == BlankLineIntervalControlName;
         }
 
+        public static void SetShortcutKey(KeyCode key) {
+            Settings.ShortcutKey = key;
+            _isListeningShortcutKey = false;
+        }
+
+        public static void CancelShortcutKeyListening() {
+            _isListeningShortcutKey = false;
+        }
+
         private static void HandleFocusAndEnterValidation() {
             Event currentEvent = Event.current;
             if (currentEvent == null) return;
@@ -214,53 +230,6 @@ namespace FindYourTabub {
                     _lastFocusedControl = currentFocused;
                 }
             }
-        }
-
-        private static void EnsureResultStyles() {
-            if (_resultTextAreaStyle == null) {
-                _resultTextAreaStyle = new GUIStyle(GUI.skin.textArea) {
-                    wordWrap = true,
-                    alignment = TextAnchor.UpperLeft,
-                    richText = false,
-                    fontSize = 18,
-                    fontStyle = FontStyle.Bold,
-                    padding = new RectOffset(8, 8, 6, 6)
-                };
-            }
-
-            if (_resultTransparentTextAreaStyle == null) {
-                _resultTransparentTextAreaStyle = new GUIStyle(_resultTextAreaStyle);
-                _resultTransparentTextAreaStyle.normal.textColor = Color.clear;
-                _resultTransparentTextAreaStyle.hover.textColor = Color.clear;
-                _resultTransparentTextAreaStyle.active.textColor = Color.clear;
-                _resultTransparentTextAreaStyle.focused.textColor = Color.clear;
-                _resultTransparentTextAreaStyle.onNormal.textColor = Color.clear;
-                _resultTransparentTextAreaStyle.onHover.textColor = Color.clear;
-                _resultTransparentTextAreaStyle.onActive.textColor = Color.clear;
-                _resultTransparentTextAreaStyle.onFocused.textColor = Color.clear;
-            }
-
-            if (_resultColorOverlayStyle == null) {
-                _resultColorOverlayStyle = new GUIStyle(_resultTextAreaStyle) {
-                    richText = true
-                };
-                ClearStyleBackground(_resultColorOverlayStyle.normal);
-                ClearStyleBackground(_resultColorOverlayStyle.hover);
-                ClearStyleBackground(_resultColorOverlayStyle.active);
-                ClearStyleBackground(_resultColorOverlayStyle.focused);
-                ClearStyleBackground(_resultColorOverlayStyle.onNormal);
-                ClearStyleBackground(_resultColorOverlayStyle.onHover);
-                ClearStyleBackground(_resultColorOverlayStyle.onActive);
-                ClearStyleBackground(_resultColorOverlayStyle.onFocused);
-                _resultColorOverlayStyle.normal.textColor = Color.white;
-                _resultColorOverlayStyle.hover.textColor = Color.white;
-                _resultColorOverlayStyle.active.textColor = Color.white;
-                _resultColorOverlayStyle.focused.textColor = Color.white;
-            }
-        }
-
-        private static void ClearStyleBackground(GUIStyleState state) {
-            state.background = null;
         }
 
         public static string BuildSummaryText() {
@@ -289,11 +258,53 @@ namespace FindYourTabub {
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
 
+            GUILayout.Space(6);
+            GUILayout.Label("<color=#888888><size=12>" + T("overlay_usage_desc") + "</size></color>");
+
             bool isAngleData = IsAngleDataLevel();
             if (ADOBase.isEditingLevel && !isAngleData) {
+                GUILayout.Space(4);
                 GUILayout.Label("<color=#ffff88>" + T("pathdata_not_supported") + "</color>");
             }
             GUI.enabled = !ADOBase.isEditingLevel || isAngleData;
+
+            GUILayout.Space(8);
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(T("overlay_shortcut"), GUILayout.ExpandWidth(false));
+            Settings.ShortcutCtrl = GUILayout.Toggle(Settings.ShortcutCtrl, "Ctrl", GUILayout.ExpandWidth(false));
+            GUILayout.Space(4f);
+            Settings.ShortcutAlt = GUILayout.Toggle(Settings.ShortcutAlt, "Alt", GUILayout.ExpandWidth(false));
+            GUILayout.Space(4f);
+            Settings.ShortcutShift = GUILayout.Toggle(Settings.ShortcutShift, "Shift", GUILayout.ExpandWidth(false));
+            GUILayout.Space(6f);
+            GUILayout.Label("+", GUILayout.ExpandWidth(false));
+            GUILayout.Space(6f);
+            string keyLabel = _isListeningShortcutKey
+                ? "<color=#ffff88>" + T("shortcut_listening") + "</color>"
+                : Settings.ShortcutKey.ToString();
+            if (GUILayout.Button(keyLabel, GUILayout.Width(96))) {
+                GUI.FocusControl(null);
+                _lastFocusedControl = "";
+                _isListeningShortcutKey = !_isListeningShortcutKey;
+            }
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(4);
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(T("overlay_alignment"), GUILayout.ExpandWidth(false));
+            GUILayout.Space(6f);
+            Settings.OverlayAlignment = GUILayout.SelectionGrid(
+                Mathf.Clamp(Settings.OverlayAlignment, 0, 8),
+                AlignmentSymbols,
+                3,
+                GUILayout.Width(108),
+                GUILayout.Height(78)
+            );
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
 
             GUILayout.Space(8);
 
@@ -344,69 +355,29 @@ namespace FindYourTabub {
             GUILayout.EndHorizontal();
 
             Settings.ApplySpeed = GUILayout.Toggle(Settings.ApplySpeed, T("apply_speed"));
+            GUILayout.BeginHorizontal();
+            GUILayout.Space(20f);
+            GUILayout.Label("<color=#888888><size=12>" + T("apply_speed_desc") + "</size></color>");
+            GUILayout.EndHorizontal();
+            GUILayout.Space(4);
             Settings.ColorByHand = GUILayout.Toggle(Settings.ColorByHand, T("color_by_hand"));
 
-            GUILayout.Space(6);
-
-            GUILayout.BeginHorizontal();
-            GUI.enabled = isAngleData && ADOBase.isEditingLevel;
-            if (GUILayout.Button(T("execute"), GUILayout.Width(100))) {
-                GUI.FocusControl(null);
-                _lastFocusedControl = "";
-                ExecuteFindTabub();
-            }
-
-            GUI.enabled = !string.IsNullOrEmpty(_resultStr);
-            if (GUILayout.Button(T("copy"), GUILayout.Width(80))) {
-                GUIUtility.systemCopyBuffer = _resultStr;
-                _copiedFeedback = true;
-            }
-            if (_copiedFeedback) {
-                GUILayout.Label("<color=#88ff88>" + T("copied") + "</color>", GUILayout.ExpandWidth(false));
-            }
-            GUILayout.FlexibleSpace();
-            GUILayout.EndHorizontal();
-
             GUI.enabled = true;
-
-            if (!string.IsNullOrEmpty(_errorStr)) {
-                GUILayout.Space(4);
-                GUILayout.Label("<color=#ffff88>" + _errorStr + "</color>");
-            }
-
-            if (_hasResultMeta) {
-                GUILayout.Space(6);
-                GUILayout.Label(BuildSummaryText());
-            }
-
-            if (!string.IsNullOrEmpty(_resultStr)) {
-                if (!_hasResultMeta) GUILayout.Space(6);
-                EnsureResultStyles();
-                if (Settings.ColorByHand) {
-                    GUILayout.TextArea(_resultStr, _resultTransparentTextAreaStyle, GUILayout.ExpandWidth(true));
-                    Rect resultRect = GUILayoutUtility.GetLastRect();
-                    if (Event.current.type == EventType.Repaint) {
-                        GUI.Label(resultRect, _coloredResultStr, _resultColorOverlayStyle);
-                    }
-                } else {
-                    GUILayout.TextArea(_resultStr, _resultTextAreaStyle, GUILayout.ExpandWidth(true));
-                }
-            }
         }
 
         private static void OnSaveGUI(UnityModManager.ModEntry modEntry) {
+            _isListeningShortcutKey = false;
             ValidateAllInputs();
             Settings.Save(modEntry);
         }
 
         public static void ExecuteFindTabub() {
-            _copiedFeedback = false;
             _errorStr = "";
             _resultStr = "";
-            _coloredResultStr = "";
             _analyzedRangeStr = "";
             _hasResultMeta = false;
             _isAllInSingleGrid = false;
+            _hitCount = 0;
 
             scnEditor editor = ADOBase.editor;
             if (editor == null || editor.floors == null || editor.floors.Count < 2) return;
@@ -495,6 +466,7 @@ namespace FindYourTabub {
                 }
             }
 
+            _hitCount = hitAngles.Count;
             if (hitAngles.Count == 0) return;
 
             double startBpm = editor.levelData.bpm * baseSpeed;
@@ -546,20 +518,14 @@ namespace FindYourTabub {
             int unitCount = totalCells / unitSize;
 
             StringBuilder plainSb = new StringBuilder();
-            StringBuilder coloredSb = new StringBuilder();
 
             for (int u = 0; u < unitCount; u++) {
                 if (u > 0) {
-                    string separator = "";
                     if (lineBreakInterval > 0 && u % lineBreakInterval == 0) {
                         int lineIndex = u / lineBreakInterval;
-                        separator = (blankLineInterval > 0 && lineIndex % blankLineInterval == 0) ? "\n\n" : "\n";
+                        plainSb.Append((blankLineInterval > 0 && lineIndex % blankLineInterval == 0) ? "\n\n" : "\n");
                     } else if (spacingInterval > 0) {
-                        separator = " ";
-                    }
-                    if (separator.Length > 0) {
-                        plainSb.Append(separator);
-                        coloredSb.Append(separator);
+                        plainSb.Append(' ');
                     }
                 }
 
@@ -570,18 +536,17 @@ namespace FindYourTabub {
 
                     if (count == 0) {
                         plainSb.Append('-');
-                        coloredSb.Append('-');
+                    } else if (count >= 10 && count <= 20) {
+                        plainSb.Append((char)('\u2469' + (count - 10)));
+                    } else if (count > 20) {
+                        plainSb.Append('[').Append(count).Append(']');
                     } else {
-                        string token = count >= 10 ? "[" + count + "]" : count.ToString(CultureInfo.InvariantCulture);
-                        string colorHex = (idx % 2 == 0) ? OddHandColor : EvenHandColor;
-                        plainSb.Append(token);
-                        coloredSb.Append("<color=").Append(colorHex).Append('>').Append(token).Append("</color>");
+                        plainSb.Append(count);
                     }
                 }
             }
 
             _resultStr = plainSb.ToString();
-            _coloredResultStr = coloredSb.ToString();
 
             double gridKps = gridBpm / 60.0;
 

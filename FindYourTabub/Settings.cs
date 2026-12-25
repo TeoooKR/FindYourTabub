@@ -1,3 +1,4 @@
+using UnityEngine;
 using UnityModManagerNet;
 
 namespace FindYourTabub {
@@ -12,6 +13,12 @@ namespace FindYourTabub {
         public string BlankLineInterval = "4";
         public bool ApplySpeed = true;
         public bool ColorByHand = true;
+
+        public int OverlayAlignment = 4;
+        public bool ShortcutCtrl = true;
+        public bool ShortcutAlt = false;
+        public bool ShortcutShift = false;
+        public KeyCode ShortcutKey = KeyCode.T;
 
         public override void Save(UnityModManager.ModEntry modEntry) {
             Save(this, modEntry);
