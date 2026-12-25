@@ -3,7 +3,7 @@ using UnityModManagerNet;
 
 namespace FindYourTabub {
     public class Settings : UnityModManager.ModSettings {
-        public string Language = "ko";
+        public string Language = "";
 
         public string StartTile = "";
         public string EndTile = "";

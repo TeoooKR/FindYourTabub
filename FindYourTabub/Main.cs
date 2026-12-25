@@ -66,7 +66,7 @@ namespace FindYourTabub {
 
             _language = Settings.Language;
             if (_language != "ko" && _language != "en") {
-                _language = "ko";
+                _language = Application.systemLanguage == SystemLanguage.Korean ? "ko" : "en";
                 Settings.Language = _language;
             }
             ValidateAllInputs();
