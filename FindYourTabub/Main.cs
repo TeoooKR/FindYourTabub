@@ -63,6 +63,10 @@ namespace FindYourTabub {
             LoadTranslations(modEntry.Path);
 
             _language = Settings.Language;
+            if (_language != "ko" && _language != "en") {
+                _language = "ko";
+                Settings.Language = _language;
+            }
             ValidateAllInputs();
 
             modEntry.OnToggle = OnToggle;
@@ -246,11 +250,11 @@ namespace FindYourTabub {
             GUILayout.BeginHorizontal();
             GUILayout.Label("Language / 언어 설정:", GUILayout.ExpandWidth(false));
             GUILayout.Space(10f);
-            string[] langNames = { "한국어", "English", "中文" };
-            string[] langCodes = { "ko", "en", "zh" };
+            string[] langNames = { "한국어", "English" };
+            string[] langCodes = { "ko", "en" };
             int langIdx = Array.IndexOf(langCodes, _language);
             if (langIdx < 0) langIdx = 0;
-            int nextLangIdx = GUILayout.Toolbar(langIdx, langNames, GUILayout.Width(300f));
+            int nextLangIdx = GUILayout.Toolbar(langIdx, langNames, GUILayout.Width(200f));
             if (langIdx != nextLangIdx) {
                 _language = langCodes[nextLangIdx];
                 Settings.Language = _language;
