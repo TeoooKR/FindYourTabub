@@ -81,6 +81,7 @@ namespace FindYourTabub {
         private bool _isVisible;
         private int _pendingWheelDelta;
         private bool _waitKeyRelease;
+        private bool _baseAngleChangedByWheel;
 
         private bool _isDraggingSelection;
         private int _selAnchorCell = -1;
@@ -235,6 +236,10 @@ namespace FindYourTabub {
         }
 
         private void HideOverlay() {
+            if (_baseAngleChangedByWheel) {
+                _baseAngleChangedByWheel = false;
+                Main.SaveSettings();
+            }
             _isVisible = false;
             IsOverlayVisible = false;
             _pendingWheelDelta = 0;
@@ -518,9 +523,13 @@ namespace FindYourTabub {
                     _pendingWheelDelta = 0;
                     break;
                 }
+                string prevBaseAngle = Main.Settings.BaseAngle;
                 ClearSelection();
                 ClearFlash();
                 Main.ScaleBaseAngle(2.0);
+                if (Main.Settings.BaseAngle != prevBaseAngle) {
+                    _baseAngleChangedByWheel = true;
+                }
                 Main.ExecuteFindTabub();
                 EnsureSectionCache();
             }
@@ -544,6 +553,7 @@ namespace FindYourTabub {
                     _pendingWheelDelta = 0;
                     break;
                 }
+                _baseAngleChangedByWheel = true;
                 ClearSelection();
                 ClearFlash();
             }
@@ -614,9 +624,10 @@ namespace FindYourTabub {
             if (isSingleHit) {
                 headerText = Main.HasResultMeta ? Main.BuildSummaryText() : "";
             } else {
-                headerText = Main.T("base_angle") + Main.Settings.BaseAngle + "°";
+                string speedState = Main.Settings.ApplySpeed ? "ON" : "OFF";
+                headerText = Main.T("base_angle") + Main.Settings.BaseAngle + "° / " + Main.T("apply_speed") + ": " + speedState;
                 if (Main.HasResultMeta) {
-                    headerText += "  |  " + Main.BuildSummaryText();
+                    headerText += "\n" + Main.BuildSummaryText();
                 }
             }
             bool hasHeader = !string.IsNullOrEmpty(headerText);
@@ -1042,6 +1053,10 @@ namespace FindYourTabub {
         }
 
         private void OnDestroy() {
+            if (_baseAngleChangedByWheel) {
+                _baseAngleChangedByWheel = false;
+                Main.SaveSettings();
+            }
             IsOverlayVisible = false;
             IsReadingScroll = false;
 

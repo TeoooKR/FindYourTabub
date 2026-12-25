@@ -28,6 +28,7 @@ namespace FindYourTabub {
             "↙", "↓", "↘"
         };
 
+        private static UnityModManager.ModEntry _modEntry;
         private static Harmony _harmony;
         private static string _language = "ko";
         private static Dictionary<string, Dictionary<string, string>> _translations;
@@ -58,6 +59,7 @@ namespace FindYourTabub {
         public static bool IsListeningShortcutKey => _isListeningShortcutKey;
 
         public static void Setup(UnityModManager.ModEntry modEntry) {
+            _modEntry = modEntry;
             Logger = modEntry.Logger;
             Settings = UnityModManager.ModSettings.Load<Settings>(modEntry);
             LoadTranslations(modEntry.Path);
@@ -72,6 +74,11 @@ namespace FindYourTabub {
             modEntry.OnToggle = OnToggle;
             modEntry.OnGUI = OnGUI;
             modEntry.OnSaveGUI = OnSaveGUI;
+        }
+
+        public static void SaveSettings() {
+            if (_modEntry == null || Settings == null) return;
+            Settings.Save(_modEntry);
         }
 
         private static bool OnToggle(UnityModManager.ModEntry modEntry, bool value) {
