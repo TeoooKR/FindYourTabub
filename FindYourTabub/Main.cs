@@ -22,7 +22,7 @@ namespace FindYourTabub {
         private const string BlankLineIntervalControlName = "FindYourTabub_BlankLineInterval";
         private const string OddHandColor = "#FFBDBD";
         private const string EvenHandColor = "#BDDCFF";
-        private const int MaxGridCells = 1000000;
+        private const int MaxGridCells = 500000;
 
         private static Harmony _harmony;
         private static string _language = "ko";
@@ -32,10 +32,12 @@ namespace FindYourTabub {
         private static string _resultStr = "";
         private static string _coloredResultStr = "";
         private static string _errorStr = "";
+        private static string _analyzedRangeStr = "";
         private static bool _copiedFeedback;
 
         private static bool _hasResultMeta;
         private static bool _showSpeedInSummary;
+        private static bool _isAllInSingleGrid;
         private static string _gridBpmStr = "";
         private static string _gridKpsStr = "";
         private static int _maxOddCount;
@@ -44,6 +46,14 @@ namespace FindYourTabub {
         private static GUIStyle _resultTextAreaStyle;
         private static GUIStyle _resultTransparentTextAreaStyle;
         private static GUIStyle _resultColorOverlayStyle;
+        private static GameObject _overlayObject;
+
+        public static string ResultStr => _resultStr;
+        public static string ColoredResultStr => _coloredResultStr;
+        public static string ErrorStr => _errorStr;
+        public static string AnalyzedRangeStr => _analyzedRangeStr;
+        public static bool HasResultMeta => _hasResultMeta;
+        public static bool IsAllInSingleGrid => _isAllInSingleGrid;
 
         public static void Setup(UnityModManager.ModEntry modEntry) {
             Logger = modEntry.Logger;
@@ -63,8 +73,17 @@ namespace FindYourTabub {
             if (value) {
                 _harmony = new Harmony(modEntry.Info.Id);
                 _harmony.PatchAll(Assembly.GetExecutingAssembly());
+                if (_overlayObject == null) {
+                    _overlayObject = new GameObject("FindYourTabub_Overlay");
+                    _overlayObject.AddComponent<OverlayUI>();
+                    UnityEngine.Object.DontDestroyOnLoad(_overlayObject);
+                }
             } else {
                 _harmony?.UnpatchAll(modEntry.Info.Id);
+                if (_overlayObject != null) {
+                    UnityEngine.Object.Destroy(_overlayObject);
+                    _overlayObject = null;
+                }
             }
             return true;
         }
@@ -126,7 +145,7 @@ namespace FindYourTabub {
             return val;
         }
 
-        private static void ScaleBaseAngle(double factor) {
+        public static void ScaleBaseAngle(double factor) {
             double current = ValidateBaseAngle();
             double next = current * factor;
             if (double.IsNaN(next) || double.IsInfinity(next) || next <= 0.0) {
@@ -244,7 +263,7 @@ namespace FindYourTabub {
             state.background = null;
         }
 
-        private static string BuildSummaryText() {
+        public static string BuildSummaryText() {
             int totalKeys = _maxOddCount + _maxEvenCount;
             if (_showSpeedInSummary) {
                 return string.Format(T("summary_speed_and_keys"), _gridBpmStr, _gridKpsStr, totalKeys, _maxOddCount, _maxEvenCount);
@@ -380,12 +399,14 @@ namespace FindYourTabub {
             Settings.Save(modEntry);
         }
 
-        private static void ExecuteFindTabub() {
+        public static void ExecuteFindTabub() {
             _copiedFeedback = false;
             _errorStr = "";
             _resultStr = "";
             _coloredResultStr = "";
+            _analyzedRangeStr = "";
             _hasResultMeta = false;
+            _isAllInSingleGrid = false;
 
             scnEditor editor = ADOBase.editor;
             if (editor == null || editor.floors == null || editor.floors.Count < 2) return;
@@ -410,6 +431,8 @@ namespace FindYourTabub {
                 startTile = endTile;
                 endTile = temp;
             }
+
+            _analyzedRangeStr = $"{startTile} ~ {endTile}";
 
             List<double> hitAngles = new List<double>();
             double cumulativeAngle = 0.0;
@@ -474,6 +497,9 @@ namespace FindYourTabub {
 
             if (hitAngles.Count == 0) return;
 
+            double startBpm = editor.levelData.bpm * baseSpeed;
+            double gridBpm = startBpm * (180.0 / baseAngle);
+
             List<int> gridIndices = new List<int>(hitAngles.Count);
             int maxGridIndex = 0;
 
@@ -489,6 +515,8 @@ namespace FindYourTabub {
                 gridIndices.Add(gridIndex);
                 if (gridIndex > maxGridIndex) maxGridIndex = gridIndex;
             }
+
+            _isAllInSingleGrid = maxGridIndex == 0;
 
             int[] result = new int[maxGridIndex + 1];
             foreach (int gridIndex in gridIndices) {
@@ -555,8 +583,6 @@ namespace FindYourTabub {
             _resultStr = plainSb.ToString();
             _coloredResultStr = coloredSb.ToString();
 
-            double startBpm = editor.levelData.bpm * baseSpeed;
-            double gridBpm = startBpm * (180.0 / baseAngle);
             double gridKps = gridBpm / 60.0;
 
             _gridBpmStr = Math.Round(gridBpm, 2).ToString("0.##", CultureInfo.InvariantCulture);
