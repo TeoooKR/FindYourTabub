@@ -80,6 +80,7 @@ namespace FindYourTabub {
 
         private bool _isVisible;
         private int _pendingWheelDelta;
+        private bool _pendingToggleTriplet;
         private bool _waitKeyRelease;
         private bool _baseAngleChangedByWheel;
 
@@ -243,6 +244,7 @@ namespace FindYourTabub {
             _isVisible = false;
             IsOverlayVisible = false;
             _pendingWheelDelta = 0;
+            _pendingToggleTriplet = false;
             ClearSelection();
             ClearFlash();
             SetClickBlockerVisible(false);
@@ -285,6 +287,7 @@ namespace FindYourTabub {
                 _isVisible = true;
                 IsOverlayVisible = true;
                 _pendingWheelDelta = 0;
+                _pendingToggleTriplet = false;
                 ClearSelection();
                 ClearFlash();
                 Main.ExecuteFindTabub();
@@ -301,6 +304,10 @@ namespace FindYourTabub {
                     _pendingWheelDelta++;
                 } else if (scroll < 0f) {
                     _pendingWheelDelta--;
+                }
+
+                if (Input.GetMouseButtonDown(2)) {
+                    _pendingToggleTriplet = true;
                 }
             }
         }
@@ -557,6 +564,31 @@ namespace FindYourTabub {
                 ClearSelection();
                 ClearFlash();
             }
+        }
+
+        private void ProcessPendingTripletToggle() {
+            _pendingToggleTriplet = false;
+            if (Main.HitCount <= 1) return;
+
+            string prevBaseAngle = Main.Settings.BaseAngle;
+            bool shrinks = Main.ToggleTripletBaseAngle();
+            if (Main.Settings.BaseAngle == prevBaseAngle) return;
+
+            Main.ExecuteFindTabub();
+            EnsureSectionCache();
+            if (shrinks) {
+                ComputedLayout candidate = ComputeLayout();
+                if (candidate.IsOverflowing) {
+                    Main.Settings.BaseAngle = prevBaseAngle;
+                    Main.ExecuteFindTabub();
+                    EnsureSectionCache();
+                    return;
+                }
+            }
+
+            _baseAngleChangedByWheel = true;
+            ClearSelection();
+            ClearFlash();
         }
 
         private SectionLayout BuildSectionLayout(List<List<CellToken>> lines, float cellW, float spaceW, float lineH, float maxContentWidth, bool useUniformWidth) {
@@ -895,6 +927,11 @@ namespace FindYourTabub {
             Event evt = Event.current;
             if (evt == null) return;
 
+            if (evt.button == 2 && panelRect.Contains(evt.mousePosition)) {
+                evt.Use();
+                return;
+            }
+
             if (evt.type == EventType.MouseDown && evt.button == 1 && panelRect.Contains(evt.mousePosition)) {
                 ClearSelection();
                 CopySelectionOrAll(forceAll: true);
@@ -948,6 +985,9 @@ namespace FindYourTabub {
             EnsureStyles();
             if (_pendingWheelDelta != 0) {
                 ProcessPendingWheel();
+            }
+            if (_pendingToggleTriplet) {
+                ProcessPendingTripletToggle();
             }
 
             EventType evtType = Event.current.type;

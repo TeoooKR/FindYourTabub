@@ -56,8 +56,8 @@
         "en": "Overlay Position: "
     },
     "overlay_usage_desc": {
-        "ko": "타일을 선택한 상태에서 단축키를 홀드하면 타법 오버레이가 표시됩니다.\n마우스 휠 ↑/↓: 기준 각도 ×2 / ÷2  |  좌클릭 드래그: 구간 복사  |  우클릭: 전체 복사\n\n- 기준 각도: 한 그리드가 차지하는 각도입니다. 해당 각도 구간에 들어가는 타가 숫자로 표시됩니다. (없으면 -)",
-        "en": "(\"Tabub\" refers to the method of playing patterns in ADOFAI.)\nSelect tiles and hold the shortcut to show the Tabub overlay.\nMouse wheel ↑/↓: Grid Angle ×2 / ÷2  |  Left-drag: Copy selection  |  Right-click: Copy all\n\n- Grid Angle: The angle size of one grid. Shows the number of hits in each grid. (- if none)"
+        "ko": "타일을 선택한 상태에서 단축키를 홀드하면 타법 오버레이가 표시됩니다.\n마우스 휠 ↑/↓: 기준 각도 ×2 / ÷2  |  마우스 휠 클릭: 정박 ↔ 셋잇단  |  좌클릭 드래그: 구간 복사  |  우클릭: 전체 복사\n\n- 기준 각도: 한 그리드가 차지하는 각도입니다. 해당 각도 구간에 들어가는 타가 숫자로 표시됩니다. (없으면 -)",
+        "en": "(\"Tabub\" refers to the method of playing patterns in ADOFAI.)\nSelect tiles and hold the shortcut to show the Tabub overlay.\nMouse wheel ↑/↓: Grid Angle ×2 / ÷2  |  Middle-click: Normal ↔ Triplet  |  Left-drag: Copy selection  |  Right-click: Copy all\n\n- Grid Angle: The angle size of one grid. Shows the number of hits in each grid. (- if none)"
     },
     "apply_speed_desc": {
         "ko": "시작 타일 BPM에서의 기준 각도 속도를 끝까지 유지하며, 중간에 변속이 나와도 그 속도에 맞춰 각도를 보정해 계산합니다.\n보통 켜두는 것이 기본이며, 변속이 있는 구간에서 순수 타일 각도로만 보고 싶을 때 끄면 유용합니다.",

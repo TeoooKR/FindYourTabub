@@ -168,6 +168,45 @@ namespace FindYourTabub {
             Settings.BaseAngle = next.ToString("G15", CultureInfo.InvariantCulture);
         }
 
+        public static bool ToggleTripletBaseAngle() {
+            double current = ValidateBaseAngle();
+            double norm = current;
+            double scale = 1.0;
+
+            int guard = 0;
+            while (norm < 90.0 && guard < 1024) {
+                norm *= 2.0;
+                scale *= 0.5;
+                guard++;
+            }
+            while (norm >= 180.0 && guard < 1024) {
+                norm *= 0.5;
+                scale *= 2.0;
+                guard++;
+            }
+
+            const double eps = 1e-6;
+            double next;
+            bool shrinks = false;
+
+            if (Math.Abs(norm - 90.0) < eps) {
+                next = 60.0 * scale;
+                shrinks = true;
+            } else if (Math.Abs(norm - 180.0) < eps) {
+                next = 120.0 * scale;
+                shrinks = true;
+            } else {
+                next = 180.0 * scale;
+            }
+
+            if (double.IsNaN(next) || double.IsInfinity(next) || next <= 0.0) {
+                return false;
+            }
+
+            Settings.BaseAngle = next.ToString("G15", CultureInfo.InvariantCulture);
+            return shrinks;
+        }
+
         private static int ValidateNonNegativeInt(ref string field, int defaultValue) {
             if (string.IsNullOrWhiteSpace(field)
                 || !int.TryParse(field, NumberStyles.Integer, CultureInfo.InvariantCulture, out int val)
